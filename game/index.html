@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Embervale: The Lantern Road</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="viewport">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <section id="title-overlay" class="overlay">
+        <div class="card title-card">
+          <div class="eyebrow">An Open-World Valley Journey</div>
+          <h1>Embervale</h1>
+          <div class="subtitle">The Lantern Road</div>
+          <p class="premise">
+            Dusk is falling across the valley of Embervale. Carry oil to Lantern Point Lighthouse,
+            gather twilight embermoths in the Whispering Pines, ring Bramblecrest Windmill’s bell,
+            ignite the highland braziers, and light the Great Lantern atop Skycrest Summit.
+          </p>
+          <div class="btn-row">
+            <button id="btn-start" class="btn-primary">Begin Journey</button>
+            <button id="btn-how" class="btn-secondary">How to Play</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="how-overlay" class="overlay hidden">
+        <div class="card">
+          <h2>How to Play</h2>
+          <ul class="how-list">
+            <li><strong>Move &amp; Sprint:</strong> Use <strong>WASD</strong> or <strong>Arrow Keys</strong> to travel; hold <strong>Shift</strong> to sprint or gallop using your stamina bar.</li>
+            <li><strong>Ride Briar:</strong> Visit Emberhearth stable and press <strong>E</strong> to mount or dismount your horse for swift road travel.</li>
+            <li><strong>Interact &amp; Speak:</strong> Press <strong>E</strong> near villagers, oil casks, the windmill bell, roadside braziers, and the Summit Shrine.</li>
+            <li><strong>Navigate:</strong> Aim your lantern with the <strong>Mouse</strong>, <strong>Left-Click</strong> to drop a waypoint pin, and press <strong>M</strong> or <strong>Tab</strong> for the full parchment map.</li>
+            <li><strong>Shortcuts:</strong> <strong>J</strong> Quest Journal · <strong>P</strong> Pause · <strong>N</strong> Mute Audio.</li>
+          </ul>
+          <div class="btn-row">
+            <button id="btn-how-close" class="btn-primary">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="pause-overlay" class="overlay hidden">
+        <div class="card">
+          <div class="eyebrow">Journey Paused</div>
+          <h2>Embervale Rests</h2>
+          <p class="premise">Take a breath along the Lantern Road, or check your map and journal.</p>
+          <div class="btn-row">
+            <button id="btn-resume" class="btn-primary">Resume</button>
+            <button id="btn-restart" class="btn-secondary">Restart Journey</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="journal-overlay" class="overlay hidden">
+        <div class="card journal-card">
+          <h2>Lantern-Bearer’s Journal</h2>
+          <div id="journal-body"></div>
+          <div class="btn-row">
+            <button id="btn-journal-close" class="btn-primary">Close Journal</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="win-overlay" class="overlay win-overlay hidden">
+        <div class="card win-card">
+          <div class="eyebrow">Skycrest Summit Illuminated</div>
+          <h2>The Great Lantern Shines</h2>
+          <p class="premise">
+            Golden flame crowns the northern peaks, answering the lighthouse beam far across the valley.
+          </p>
+          <div id="win-stats" class="stats-grid"></div>
+          <div class="btn-row">
+            <button id="btn-free-roam" class="btn-primary">Continue Free-Roam</button>
+            <button id="btn-play-again" class="btn-secondary">New Journey</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
