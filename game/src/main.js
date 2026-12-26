@@ -443,7 +443,7 @@ function update(dt) {
   // Proximity quests, shards, moths, landmarks
   handleEvents(quests.update(dt, player.x, player.y, timeSec));
 
-  // E interaction priority: Quest action -> NPC dialogue -> Mount/Dismount Briar
+  // E interaction priority: Quest action -> NPC dialogue -> Campfire rest -> Mount/Dismount Briar
   if (input.consumePress('KeyE')) {
     audio.unlock();
     const questEvents = quests.interact(player.x, player.y);
@@ -456,12 +456,20 @@ function update(dt) {
         hud.showDialogue(`${nearNpc.name} · ${nearNpc.role}`, npcs.getNpcLine(nearNpc, activeQ?.id));
         audio.playChime(490);
       } else {
-        const mountResult = player.toggleMount();
-        if (mountResult === 'mounted') {
-          hud.pushToast('Mounted Briar', 'Hold Shift to gallop swiftly along Embervale’s roads.', '#e8b648');
-          audio.playGallop();
-        } else if (mountResult === 'dismounted') {
-          hud.pushToast('Dismounted Briar', 'Briar will wait here until you return.', '#d7c9a6');
+        const nearCamp = findNearbyCampfire(player.x, player.y, 78);
+        if (nearCamp) {
+          player.stamina = player.maxStamina;
+          player.exhausted = false;
+          hud.pushToast(`Rested at ${nearCamp.name}`, 'Warm hearthlight restores your stamina and steadies Briar.', '#ffba66');
+          audio.playBrazierIgnite();
+        } else {
+          const mountResult = player.toggleMount();
+          if (mountResult === 'mounted') {
+            hud.pushToast('Mounted Briar', 'Hold Shift to gallop swiftly along Embervale’s roads.', '#e8b648');
+            audio.playGallop();
+          } else if (mountResult === 'dismounted') {
+            hud.pushToast('Dismounted Briar', 'Briar will wait here until you return.', '#d7c9a6');
+          }
         }
       }
     }
@@ -481,39 +489,64 @@ function update(dt) {
 function gatherLights() {
   const lights = [];
   const lanternPos = player.getLanternPosition();
-  lights.push({ x: lanternPos.x, y: lanternPos.y, radius: 265, intensity: 1.0, glowAlpha: 0.52, flicker: true });
+  lights.push({ x: lanternPos.x, y: lanternPos.y, radius: 310, intensity: 1.0, glowAlpha: 0.40, color: '255, 190, 86', flicker: true });
 
   // Lamp posts
   for (const lp of worldProps.lampPosts) {
-    lights.push({ x: lp.x + 6, y: lp.y - 18, radius: 135, intensity: 0.85, glowAlpha: 0.34, flicker: true });
+    lights.push({ x: lp.x + 8, y: lp.y - 18, radius: 155, intensity: 0.90, glowAlpha: 0.36, color: '255, 194, 92', flicker: true });
   }
 
-  // Cottage windows
+  // Warm bridge corner lanterns (Lantern Bridge & Millford Bridge)
+  for (const b of [
+    { x: 1915, y: 2565 },
+    { x: 2125, y: 2485 },
+    { x: 2418, y: 1485 },
+    { x: 2626, y: 1515 },
+  ]) {
+    lights.push({ x: b.x, y: b.y, radius: 120, intensity: 0.84, glowAlpha: 0.28, color: '255, 196, 98', flicker: true });
+  }
+
+  // Cozy traveler campfires
+  if (worldProps.campfires) {
+    for (const cf of worldProps.campfires) {
+      lights.push({ x: cf.x, y: cf.y - 4, radius: 190, intensity: 0.96, glowAlpha: 0.50, color: '255, 162, 68', flicker: true });
+    }
+  }
+
+  // Cottage windows (warm varied glow)
   for (const b of worldProps.buildings) {
     if (b.type === 'cottage' || b.type === 'hall' || b.type === 'windmill') {
-      lights.push({ x: b.x, y: b.y + b.h * 0.2, radius: 115, intensity: 0.72, glowAlpha: 0.26 });
+      lights.push({ x: b.x, y: b.y + b.h * 0.24, radius: 138, intensity: 0.78, glowAlpha: 0.34, color: '255, 192, 92' });
     } else if (b.type === 'lighthouse') {
-      lights.push({ x: b.x, y: b.y - 75, radius: 240, intensity: 0.95, glowAlpha: 0.46 });
+      lights.push({ x: b.x, y: b.y - 75, radius: 260, intensity: 0.96, glowAlpha: 0.50, color: '255, 218, 124' });
     }
   }
 
   // Lit highland braziers
   for (const br of quests.braziers) {
     if (br.lit) {
-      lights.push({ x: br.x, y: br.y - 10, radius: 185, intensity: 0.96, glowAlpha: 0.46, color: '255, 168, 72', flicker: true });
+      lights.push({ x: br.x, y: br.y - 10, radius: 195, intensity: 0.96, glowAlpha: 0.48, color: '255, 168, 72', flicker: true });
     }
   }
 
   // Summit Great Lantern when lit
   if (quests.greatLanternLit) {
-    lights.push({ x: 3960, y: 730, radius: 390, intensity: 1.0, glowAlpha: 0.65, color: '255, 214, 110', flicker: true });
+    lights.push({ x: 3960, y: 730, radius: 420, intensity: 1.0, glowAlpha: 0.48, color: '255, 202, 98', flicker: true });
   }
 
   // Glowing embermoths
   for (const m of [...quests.moths.filter((x) => !x.collected), ...showcaseMoths]) {
-    lights.push({ x: m.x, y: m.y, radius: 56, intensity: 0.78, glowAlpha: 0.42, color: '255, 232, 130' });
+    lights.push({ x: m.x, y: m.y, radius: 64, intensity: 0.82, glowAlpha: 0.46, color: '255, 232, 130' });
   }
   return lights;
+}
+
+function findNearbyCampfire(px, py, maxDist = 76) {
+  if (!worldProps.campfires) return null;
+  for (const cf of worldProps.campfires) {
+    if (Math.hypot(px - cf.x, py - cf.y) < maxDist) return cf;
+  }
+  return null;
 }
 
 function getActionPrompt() {
@@ -522,6 +555,8 @@ function getActionPrompt() {
   if (qp) return qp;
   const npc = npcs.findNearbyNpc(player.x, player.y, 76);
   if (npc) return `[E] Speak with ${npc.name}`;
+  const camp = findNearbyCampfire(player.x, player.y, 76);
+  if (camp) return `[E] Rest at ${camp.name}`;
   if (player.canMountHorse()) return '[E] Mount Briar';
   return null;
 }
@@ -532,8 +567,9 @@ function render() {
   // 1. Painted valley terrain & animated water
   terrain.draw(ctx, camX, camY, VIEW_W, VIEW_H, timeSec);
 
-  // 2. Bridges, harbour pier, moored boats, pasture fences, village well
-  drawGroundStructures(ctx, worldProps, timeSec, camX, camY, VIEW_W, VIEW_H);
+  // 2. Bridges, harbour pier, moored boats, gardens, pasture fences, village well
+  const lightState = dayCycle.getLightingState();
+  drawGroundStructures(ctx, worldProps, timeSec, camX, camY, VIEW_W, VIEW_H, lightState.lanternStrength);
 
   // 3. World route stepping dots & waypoint pin
   if (screen !== 'title') {
@@ -543,8 +579,7 @@ function render() {
   // 4. Hoof dust puffs & shallow water ripples
   player.drawParticles(ctx, camX, camY);
 
-  // 5. Y-sorted props, buildings, trees, NPCs, sheep, Briar, and player
-  const lightState = dayCycle.getLightingState();
+  // 5. Y-sorted props, buildings, trees, bushes, campfires, NPCs, sheep, Briar, and player
   const renderables = [
     ...collectPropRenderables(worldProps, quests, timeSec, lightState.lanternStrength, camX, camY, VIEW_W, VIEW_H),
     ...npcs.collectRenderables(camX, camY, VIEW_W, VIEW_H, timeSec),

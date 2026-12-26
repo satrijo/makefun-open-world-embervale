@@ -211,44 +211,62 @@ export class NpcsAndWildlife {
     ctx.save();
     ctx.translate(n.x, n.y);
 
-    // Shadow
-    ctx.fillStyle = 'rgba(15, 20, 24, 0.28)';
+    // Soft layered ground shadow
+    ctx.fillStyle = 'rgba(14, 18, 22, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(0, 9, 10, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(1, 10, 12.5, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(12, 16, 20, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(0, 9.5, 8.5, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.translate(0, -bob);
-    // Cloak/tunic
+    // Boots
+    ctx.fillStyle = '#3c2a1d';
+    ctx.beginPath();
+    ctx.arc(-3.5, 7.5, 2.8, 0, Math.PI * 2);
+    ctx.arc(3.5, 7.5, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Layered villager cloak & warm shawl trim
     ctx.fillStyle = n.cloak;
     ctx.beginPath();
-    ctx.moveTo(-8, 6);
-    ctx.lineTo(-6, -10);
-    ctx.lineTo(6, -10);
-    ctx.lineTo(8, 6);
+    ctx.moveTo(-9.5, 7);
+    ctx.lineTo(-7, -11.5);
+    ctx.lineTo(7, -11.5);
+    ctx.lineTo(9.5, 7);
     ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = 'rgba(245, 230, 198, 0.22)';
+    ctx.fillRect(-7.5, -10.5, 15, 4);
+    ctx.fillStyle = 'rgba(24, 16, 12, 0.18)';
+    ctx.fillRect(-8.5, 4.5, 17, 2.5);
 
     // Head
     ctx.fillStyle = '#efc8a3';
     ctx.beginPath();
-    ctx.arc(0, -14, 5.5, 0, Math.PI * 2);
+    ctx.arc(0, -15.5, 6.0, 0, Math.PI * 2);
     ctx.fill();
-    // Hair / cap
+    // Hair / rustic villager cap
     ctx.fillStyle = '#4e3929';
     ctx.beginPath();
-    ctx.arc(0, -16, 5.8, Math.PI, 0);
+    ctx.arc(0, -17.5, 6.4, Math.PI, 0);
     ctx.fill();
 
     // Subtle nameplate above villager
     ctx.font = '600 11px Georgia, serif';
     ctx.textAlign = 'center';
     const w = ctx.measureText(n.name).width + 12;
-    ctx.fillStyle = 'rgba(20, 24, 30, 0.64)';
+    ctx.fillStyle = 'rgba(18, 22, 28, 0.68)';
     ctx.beginPath();
-    ctx.roundRect(-w / 2, -37, w, 16, 5);
+    ctx.roundRect(-w / 2, -41, w, 16, 5);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(232, 198, 128, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = '#f8ecd0';
-    ctx.fillText(n.name, 0, -25);
+    ctx.fillText(n.name, 0, -29);
 
     ctx.restore();
   }
@@ -257,19 +275,33 @@ export class NpcsAndWildlife {
     const nibble = Math.sin(timeSec * 2 + s.phase) * 1.2;
     ctx.save();
     ctx.translate(s.x, s.y);
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.fillStyle = 'rgba(14, 20, 14, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(1, 5, 11, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(1, 6, 12.5, 5.8, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#f2ede1';
+    // Tiny legs
+    ctx.fillStyle = '#3b332c';
+    ctx.fillRect(-6, 3, 2.2, 4);
+    ctx.fillRect(3, 3, 2.2, 4);
+    // Shaded wool puffs
+    ctx.fillStyle = '#dbd3c2';
     ctx.beginPath();
-    ctx.arc(-4, 0, 6.5, 0, Math.PI * 2);
-    ctx.arc(3, -1, 7, 0, Math.PI * 2);
-    ctx.arc(0, -4, 6, 0, Math.PI * 2);
+    ctx.arc(-4.5, 0.5, 7, 0, Math.PI * 2);
+    ctx.arc(3.5, 0, 7.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#f6f1e6';
+    ctx.beginPath();
+    ctx.arc(-3.5, -1.5, 6.2, 0, Math.PI * 2);
+    ctx.arc(3, -2, 6.5, 0, Math.PI * 2);
+    ctx.arc(0, -4.5, 6, 0, Math.PI * 2);
+    ctx.fill();
+    // Head & tiny ear
     ctx.fillStyle = '#3c352f';
     ctx.beginPath();
-    ctx.arc(9, 1 + nibble, 3.6, 0, Math.PI * 2);
+    ctx.arc(9.5, 1 + nibble, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(7.5, -1.5 + nibble, 2.5, 1.3, -0.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }

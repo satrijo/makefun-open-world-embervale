@@ -30,6 +30,18 @@ export class DayCycleAndWeather {
       phase: rng() * Math.PI * 2,
     }));
 
+    // Ambient pollen motes (day) & glowing fireflies (dawn/dusk/night)
+    this.ambientParticles = Array.from({ length: 64 }, () => ({
+      x: rng() * 1400,
+      y: rng() * 800,
+      vx: 5 + rng() * 12,
+      vy: -3 + rng() * 6,
+      size: 1.6 + rng() * 2.2,
+      phase: rng() * Math.PI * 2,
+      pulseSpeed: 1.6 + rng() * 2.4,
+      warmth: rng(),
+    }));
+
     this.lightCanvas = null;
     this.lightCtx = null;
   }
@@ -76,13 +88,14 @@ export class DayCycleAndWeather {
     // Keyframes: hour -> [r, g, b, darkness, lanternStrength]
     const keys = [
       [0, 12, 20, 48, 0.68, 1.0],
-      [5, 20, 26, 56, 0.58, 0.92],
-      [6.8, 215, 138, 92, 0.20, 0.45],
+      [5, 22, 26, 56, 0.56, 0.92],
+      [6.8, 224, 142, 86, 0.18, 0.45],
       [9.5, 255, 245, 225, 0.0, 0.1],
-      [15.8, 255, 242, 214, 0.02, 0.12],
-      [18.2, 162, 86, 72, 0.28, 0.80],
-      [19.2, 24, 30, 68, 0.54, 1.0],
-      [21.2, 12, 20, 50, 0.68, 1.0],
+      [15.8, 255, 240, 210, 0.02, 0.14],
+      [18.2, 186, 98, 66, 0.24, 0.84],
+      [19.1, 46, 36, 72, 0.48, 1.0],
+      [20.2, 18, 24, 58, 0.62, 1.0],
+      [21.4, 12, 20, 50, 0.68, 1.0],
       [24, 12, 20, 48, 0.68, 1.0],
     ];
     let k0 = keys[0];
@@ -129,19 +142,29 @@ export class DayCycleAndWeather {
 
   /**
    * Apply twilight/night darkness with carved warm light sources (lantern, braziers,
-   * lighthouse beam, village lamp posts, summit great lantern, embermoths).
+   * campfires, lighthouse beam, lamp posts, summit great lantern, embermoths),
+   * warmer dusk grading, time-of-day ambient particles (pollen / fireflies), and subtle vignette.
    */
   drawLightingAndWeather(ctx, viewW, viewH, camX, camY, lights, timeSec) {
     const state = this.getLightingState();
 
-    // Subtle warm golden-hour wash at dawn/dusk
-    if (this.timeOfDay > 17.0 && this.timeOfDay < 19.8) {
-      const duskPeak = 1 - Math.abs(this.timeOfDay - 18.4) / 1.4;
+    // Rich warm golden-hour & dusk twilight grading wash
+    if (this.timeOfDay > 16.8 && this.timeOfDay < 20.1) {
+      const duskPeak = 1 - Math.abs(this.timeOfDay - 18.55) / 1.75;
       if (duskPeak > 0) {
+        const g = ctx.createLinearGradient(0, 0, viewW * 0.25, viewH);
+        g.addColorStop(0, `rgba(255, 148, 68, ${(0.22 * duskPeak).toFixed(3)})`);
+        g.addColorStop(0.5, `rgba(226, 114, 68, ${(0.11 * duskPeak).toFixed(3)})`);
+        g.addColorStop(1, `rgba(48, 36, 78, ${(0.18 * duskPeak).toFixed(3)})`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+    } else if (this.timeOfDay > 5.4 && this.timeOfDay < 8.2) {
+      const dawnPeak = 1 - Math.abs(this.timeOfDay - 6.8) / 1.4;
+      if (dawnPeak > 0) {
         const g = ctx.createLinearGradient(0, 0, 0, viewH);
-        g.addColorStop(0, `rgba(255, 138, 66, ${(0.14 * duskPeak).toFixed(3)})`);
-        g.addColorStop(0.55, `rgba(210, 96, 72, ${(0.07 * duskPeak).toFixed(3)})`);
-        g.addColorStop(1, `rgba(38, 34, 72, ${(0.16 * duskPeak).toFixed(3)})`);
+        g.addColorStop(0, `rgba(255, 176, 108, ${(0.16 * dawnPeak).toFixed(3)})`);
+        g.addColorStop(1, `rgba(92, 74, 116, ${(0.08 * dawnPeak).toFixed(3)})`);
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, viewW, viewH);
       }
@@ -169,7 +192,7 @@ export class DayCycleAndWeather {
         if (sx + r < 0 || sx - r > viewW || sy + r < 0 || sy - r > viewH) continue;
         const grad = lctx.createRadialGradient(sx, sy, r * 0.08, sx, sy, r);
         grad.addColorStop(0, `rgba(0,0,0,${Math.min(1, l.intensity ?? 0.96)})`);
-        grad.addColorStop(0.55, `rgba(0,0,0,${((l.intensity ?? 0.96) * 0.45).toFixed(3)})`);
+        grad.addColorStop(0.55, `rgba(0,0,0,${((l.intensity ?? 0.96) * 0.48).toFixed(3)})`);
         grad.addColorStop(1, 'rgba(0,0,0,0)');
         lctx.fillStyle = grad;
         lctx.beginPath();
@@ -179,20 +202,20 @@ export class DayCycleAndWeather {
       ctx.drawImage(this.lightCanvas, 0, 0);
     }
 
-    // Additive warm glow halos for lanterns, braziers, moths, and great shrine beacon
+    // Additive warm glow halos for lanterns, campfires, braziers, moths & shrine beacon
     if (state.lanternStrength > 0.14) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       for (const l of lights) {
         const sx = l.x - camX;
         const sy = l.y - camY;
-        const r = l.radius * 0.78;
+        const r = l.radius * 0.84;
         if (sx + r < 0 || sx - r > viewW || sy + r < 0 || sy - r > viewH) continue;
-        const col = l.color || '255, 196, 102';
-        const a = (l.glowAlpha ?? 0.34) * state.lanternStrength;
+        const col = l.color || '255, 198, 102';
+        const a = (l.glowAlpha ?? 0.38) * state.lanternStrength;
         const grad = ctx.createRadialGradient(sx, sy, 2, sx, sy, r);
-        grad.addColorStop(0, `rgba(${col}, ${Math.min(0.85, a).toFixed(3)})`);
-        grad.addColorStop(0.45, `rgba(${col}, ${(a * 0.35).toFixed(3)})`);
+        grad.addColorStop(0, `rgba(${col}, ${Math.min(0.88, a).toFixed(3)})`);
+        grad.addColorStop(0.42, `rgba(${col}, ${(a * 0.40).toFixed(3)})`);
         grad.addColorStop(1, `rgba(${col}, 0)`);
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -201,6 +224,54 @@ export class DayCycleAndWeather {
       }
       ctx.restore();
     }
+
+    // Ambient particles by time of day: sunlit pollen/petals by day, glowing fireflies at dusk/night
+    ctx.save();
+    const isFireflyTime = state.lanternStrength >= 0.45;
+    for (const p of this.ambientParticles) {
+      const spanW = viewW + 120;
+      const spanH = viewH + 100;
+      const rawX = p.x + timeSec * p.vx - camX * 0.45 + Math.sin(timeSec * 0.9 + p.phase) * 14;
+      const rawY = p.y + timeSec * p.vy - camY * 0.45 + Math.cos(timeSec * 1.1 + p.phase) * 12;
+      const sx = (((rawX % spanW) + spanW) % spanW) - 60;
+      const sy = (((rawY % spanH) + spanH) % spanH) - 50;
+      const pulse = 0.5 + 0.5 * Math.sin(timeSec * p.pulseSpeed + p.phase);
+
+      if (isFireflyTime) {
+        if (pulse < 0.18) continue;
+        const glowR = p.size * (3.2 + pulse * 2.8);
+        const col = p.warmth < 0.72 ? '255, 224, 112' : '192, 248, 168';
+        const alpha = (0.35 + pulse * 0.55) * Math.min(1, state.lanternStrength);
+        const fg = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, glowR);
+        fg.addColorStop(0, `rgba(${col}, ${alpha.toFixed(3)})`);
+        fg.addColorStop(0.45, `rgba(${col}, ${(alpha * 0.35).toFixed(3)})`);
+        fg.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = fg;
+        ctx.beginPath();
+        ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(255, 252, 220, ${(alpha * 0.95).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, p.size * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Sunlit drifting meadow pollen & occasional blossom petal
+        const alpha = 0.24 + pulse * 0.34;
+        if (p.warmth > 0.84) {
+          ctx.fillStyle = `rgba(255, 224, 232, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, p.size * 1.15, p.size * 0.6, timeSec + p.phase, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = `rgba(255, 246, 198, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, p.size * 0.78, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
 
     // Gentle atmospheric wind wisps / mist streaks
     ctx.save();
@@ -216,6 +287,18 @@ export class DayCycleAndWeather {
       ctx.quadraticCurveTo(px + w.len * 0.5, py + Math.sin(w.phase) * 4, px + w.len, py + 1.5);
       ctx.stroke();
     }
+    ctx.restore();
+
+    // Subtle cinematic edge vignette (keeps center crisp while framing the valley)
+    ctx.save();
+    const vigR = Math.hypot(viewW * 0.5, viewH * 0.5);
+    const vig = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, vigR * 0.52, viewW * 0.5, viewH * 0.5, vigR * 1.05);
+    const edgeAlpha = 0.20 + state.darkness * 0.16;
+    vig.addColorStop(0, 'rgba(14, 16, 26, 0)');
+    vig.addColorStop(0.76, `rgba(16, 18, 28, ${(edgeAlpha * 0.35).toFixed(3)})`);
+    vig.addColorStop(1, `rgba(12, 14, 24, ${edgeAlpha.toFixed(3)})`);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, viewW, viewH);
     ctx.restore();
   }
 }

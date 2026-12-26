@@ -561,34 +561,41 @@ export function buildWorldPropsAndColliders(seed = 2026) {
     return true;
   };
 
-  // Scatter ~340 lush trees
-  for (let i = 0; i < 680 && trees.length < 340; i++) {
+  // Scatter ~360 lush trees with seasonal & botanical variety (oak, pine, autumn, blossom)
+  for (let i = 0; i < 740 && trees.length < 360; i++) {
     const tx = 160 + rng() * (WORLD_W - 320);
     const ty = 160 + rng() * (WORLD_H - 320);
     const t = sampleTerrain(tx, ty);
     if (t !== 'forest' && t !== 'meadow' && t !== 'highland') continue;
     // Higher density in pine forest
-    if (t === 'meadow' && rng() > 0.38) continue;
-    if (t === 'highland' && rng() > 0.34) continue;
-    if (!isClearOfKeySpots(tx, ty, 60)) continue;
+    if (t === 'meadow' && rng() > 0.42) continue;
+    if (t === 'highland' && rng() > 0.36) continue;
+    if (!isClearOfKeySpots(tx, ty, 58)) continue;
     // Keep spacing so player & horse never get wedged
     let tooClose = false;
-    for (let j = trees.length - 1; j >= Math.max(0, trees.length - 55); j--) {
-      if (Math.hypot(tx - trees[j].x, ty - trees[j].y) < 56) {
+    for (let j = trees.length - 1; j >= Math.max(0, trees.length - 60); j--) {
+      if (Math.hypot(tx - trees[j].x, ty - trees[j].y) < 54) {
         tooClose = true;
         break;
       }
     }
     if (tooClose) continue;
-    const isPine = t === 'forest' || t === 'highland' || ty < 1350 || rng() < 0.25;
-    const radius = isPine ? 24 + rng() * 14 : 26 + rng() * 16;
-    const hueShift = (rng() - 0.5) * 18;
-    trees.push({ x: tx, y: ty, r: radius, type: isPine ? 'pine' : 'oak', hueShift, phase: rng() * 6.28 });
-    colliders.push({ kind: 'circle', x: tx, y: ty + radius * 0.22, r: radius * 0.36 });
+    const isPine = t === 'forest' || t === 'highland' || ty < 1350 || rng() < 0.24;
+    let type = isPine ? 'pine' : 'oak';
+    if (!isPine) {
+      const vr = rng();
+      if (vr < 0.17) type = 'autumn';
+      else if (vr < 0.29) type = 'blossom';
+    }
+    const radius = isPine ? 24 + rng() * 16 : 26 + rng() * 18;
+    const hueShift = (rng() - 0.5) * 22;
+    const frosted = t === 'highland' && getElevation(tx, ty) > 0.72;
+    trees.push({ x: tx, y: ty, r: radius, type, hueShift, frosted, phase: rng() * 6.28 });
+    colliders.push({ kind: 'circle', x: tx, y: ty + radius * 0.22, r: radius * 0.35 });
   }
 
-  // Scatter ~110 highland boulders & coastal rocks
-  for (let i = 0; i < 280 && rocks.length < 110; i++) {
+  // Scatter ~115 highland boulders & coastal rocks
+  for (let i = 0; i < 290 && rocks.length < 115; i++) {
     const rx = 180 + rng() * (WORLD_W - 360);
     const ry = 180 + rng() * (WORLD_H - 360);
     const t = sampleTerrain(rx, ry);
@@ -599,6 +606,58 @@ export function buildWorldPropsAndColliders(seed = 2026) {
     if (size > 16) colliders.push({ kind: 'circle', x: rx, y: ry, r: size * 0.72 });
   }
 
+  // Decorative leafy bushes & flowering hedgerow shrubs across meadows, village edges & riverbanks
+  const bushes = [];
+  for (let i = 0; i < 420 && bushes.length < 165; i++) {
+    const bx = 180 + rng() * (WORLD_W - 360);
+    const by = 180 + rng() * (WORLD_H - 360);
+    const t = sampleTerrain(bx, by);
+    if (t !== 'meadow' && t !== 'forest') continue;
+    const rd = roadDistance(bx, by);
+    if (rd.dist < rd.halfWidth + 18) continue;
+    let blocked = false;
+    for (const b of buildings) {
+      if (Math.hypot(bx - b.x, by - b.y) < Math.max(b.w, b.h) * 0.68 + 18) {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked) continue;
+    for (const wf of WHEAT_FIELDS) {
+      if (bx > wf.x - 16 && bx < wf.x + wf.w + 16 && by > wf.y - 16 && by < wf.y + wf.h + 16) {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked) continue;
+    bushes.push({
+      x: bx,
+      y: by,
+      r: 9 + rng() * 8,
+      variant: rng() < 0.36 ? 'berry' : rng() < 0.68 ? 'flower' : 'leafy',
+      hueShift: (rng() - 0.5) * 18,
+      phase: rng() * 6.28,
+    });
+  }
+
+  // Hand-placed bushes around village cottages, bridge approaches, and windmill farm
+  const scenicBushes = [
+    { x: 2158, y: 2535, r: 13, variant: 'flower', hueShift: 4, phase: 0.5 },
+    { x: 2274, y: 2582, r: 12, variant: 'berry', hueShift: -3, phase: 1.4 },
+    { x: 2462, y: 2566, r: 14, variant: 'flower', hueShift: 6, phase: 2.1 },
+    { x: 2582, y: 2472, r: 13, variant: 'leafy', hueShift: -5, phase: 2.8 },
+    { x: 2138, y: 2376, r: 12, variant: 'berry', hueShift: 3, phase: 3.3 },
+    { x: 1848, y: 2510, r: 14, variant: 'flower', hueShift: 5, phase: 0.8 },
+    { x: 1812, y: 2665, r: 13, variant: 'leafy', hueShift: -4, phase: 1.9 },
+    { x: 2115, y: 2642, r: 12, variant: 'flower', hueShift: 4, phase: 2.5 },
+    { x: 1465, y: 1712, r: 14, variant: 'flower', hueShift: 8, phase: 1.1 },
+    { x: 1585, y: 1742, r: 12, variant: 'berry', hueShift: 2, phase: 2.6 },
+    { x: 1735, y: 1665, r: 13, variant: 'leafy', hueShift: -2, phase: 3.9 },
+    { x: 1715, y: 1885, r: 12, variant: 'flower', hueShift: 6, phase: 0.4 },
+    { x: 1555, y: 2005, r: 11, variant: 'berry', hueShift: -4, phase: 2.2 },
+  ];
+  bushes.push(...scenicBushes);
+
   // Wooden boats moored near Harbour pier & Lake shore
   const boats = [
     { x: 1030, y: 3020, angle: 0.25 },
@@ -606,30 +665,80 @@ export function buildWorldPropsAndColliders(seed = 2026) {
     { x: 3325, y: 2740, angle: 0.45 },
   ];
 
-  // Fences around village pastures & wheatfields (cleanly clear of stable roof)
+  // Fences around village pastures, gardens & wheatfield margins
   const fences = [
     { x1: 2145, y1: 2395, x2: 2215, y2: 2395 },
     { x1: 2145, y1: 2395, x2: 2145, y2: 2450 },
     { x1: 2465, y1: 2388, x2: 2585, y2: 2388 },
-    { x1: 1210, y1: 1855, x2: 1545, y2: 1840 },
-    { x1: 1730, y1: 1935, x2: 2055, y2: 1945 },
+    { x1: 2585, y1: 2388, x2: 2585, y2: 2430 },
+    { x1: 2265, y1: 2592, x2: 2345, y2: 2592 },
+    { x1: 1210, y1: 1852, x2: 1545, y2: 1838 },
+    { x1: 1202, y1: 1858, x2: 1214, y2: 2095 },
+    { x1: 1730, y1: 1932, x2: 2055, y2: 1942 },
+    { x1: 1805, y1: 1644, x2: 2095, y2: 1632 },
   ];
 
-  // Hand-placed scenic framing trees around Lantern Bridge & Emberhearth outskirts
+  // Tended village & farm garden patches (vegetable beds & flower plots)
+  const gardens = [
+    { x: 2455, y: 2555, w: 46, h: 32, kind: 'veg' },
+    { x: 2585, y: 2450, w: 38, h: 42, kind: 'flower' },
+    { x: 2152, y: 2555, w: 40, h: 30, kind: 'flower' },
+    { x: 1468, y: 1742, w: 50, h: 32, kind: 'veg' },
+    { x: 1280, y: 2770, w: 42, h: 30, kind: 'veg' },
+  ];
+
+  // Village crates, barrels, woodpiles, flour sacks & wooden farm carts
+  const villageProps = [
+    // Emberhearth Village (Hearth Hall, stable & cottages)
+    { kind: 'crates', x: 2448, y: 2378 },
+    { kind: 'barrels', x: 2305, y: 2378 },
+    { kind: 'woodpile', x: 2566, y: 2486 },
+    { kind: 'barrels', x: 2268, y: 2565 },
+    { kind: 'crates', x: 2452, y: 2488 },
+    { kind: 'cart', x: 2182, y: 2418, angle: 0.22 },
+    // Bramblecrest Windmill & Miller's farm
+    { kind: 'sacks', x: 1698, y: 1656 },
+    { kind: 'barrels', x: 1574, y: 1714 },
+    { kind: 'cart', x: 1755, y: 1682, angle: -0.25 },
+    { kind: 'woodpile', x: 1476, y: 1692 },
+    // Lantern Point Harbour
+    { kind: 'crates', x: 1295, y: 2906 },
+    { kind: 'barrels', x: 1326, y: 2895 },
+    { kind: 'crates', x: 1418, y: 2888 },
+    { kind: 'sacks', x: 1222, y: 2918 },
+    // Cragwatch Ruins camp supplies
+    { kind: 'crates', x: 3282, y: 1882 },
+  ];
+
+  // Cozy interactive traveler campfires (press E to rest & recover full stamina)
+  const campfires = [
+    { id: 'camp-village', name: 'Emberhearth Riverside Camp', x: 2178, y: 2628 },
+    { id: 'camp-pines', name: 'Whispering Pines Trail Camp', x: 1270, y: 1368 },
+    { id: 'camp-cragwatch', name: 'Cragwatch Overlook Camp', x: 3222, y: 1912 },
+  ];
+  for (const cf of campfires) {
+    colliders.push({ kind: 'circle', x: cf.x, y: cf.y, r: 12 });
+  }
+
+  // Hand-placed scenic framing trees around Lantern Bridge, Emberhearth & Bramblecrest Windmill
   const scenicTrees = [
-    { x: 1755, y: 2430, r: 34, type: 'oak', hueShift: 6, phase: 0.4 },
-    { x: 1855, y: 2350, r: 28, type: 'pine', hueShift: -4, phase: 1.2 },
-    { x: 1620, y: 2775, r: 32, type: 'oak', hueShift: 10, phase: 2.1 },
+    { x: 1755, y: 2430, r: 35, type: 'autumn', hueShift: 6, phase: 0.4 },
+    { x: 1855, y: 2350, r: 29, type: 'pine', hueShift: -4, phase: 1.2 },
+    { x: 1620, y: 2775, r: 33, type: 'oak', hueShift: 10, phase: 2.1 },
     { x: 2175, y: 2735, r: 36, type: 'oak', hueShift: 4, phase: 0.9 },
-    { x: 2295, y: 2775, r: 30, type: 'pine', hueShift: -2, phase: 1.7 },
-    { x: 2560, y: 2635, r: 34, type: 'oak', hueShift: 8, phase: 3.0 },
-    { x: 1475, y: 1785, r: 32, type: 'oak', hueShift: 5, phase: 2.4 },
-    { x: 1765, y: 1565, r: 30, type: 'pine', hueShift: -5, phase: 1.1 },
+    { x: 2295, y: 2775, r: 31, type: 'pine', hueShift: -2, phase: 1.7 },
+    { x: 2560, y: 2635, r: 34, type: 'blossom', hueShift: 8, phase: 3.0 },
+    { x: 2610, y: 2365, r: 30, type: 'autumn', hueShift: -3, phase: 1.5 },
+    { x: 2376, y: 2222, r: 30, type: 'blossom', hueShift: 4, phase: 2.7 },
+    { x: 1475, y: 1785, r: 33, type: 'blossom', hueShift: 5, phase: 2.4 },
+    { x: 1765, y: 1565, r: 31, type: 'pine', hueShift: -5, phase: 1.1 },
+    { x: 1360, y: 1630, r: 35, type: 'autumn', hueShift: 7, phase: 0.7 },
+    { x: 2150, y: 1835, r: 34, type: 'oak', hueShift: 3, phase: 1.8 },
   ];
   for (const st of scenicTrees) {
     trees.push(st);
     colliders.push({ kind: 'circle', x: st.x, y: st.y + st.r * 0.22, r: st.r * 0.34 });
   }
 
-  return { buildings, colliders, stones, lampPosts, trees, rocks, haystacks, boats, fences };
+  return { buildings, colliders, stones, lampPosts, trees, bushes, rocks, haystacks, boats, fences, gardens, villageProps, campfires };
 }

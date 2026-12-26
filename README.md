@@ -6,7 +6,14 @@
 
 An original top-down 2D open-world valley adventure built in vanilla HTML5 Canvas, ES modules, and procedural WebAudio — zero external assets, fonts, or libraries.
 
-Cross a continuous 4800×3600 hand-authored valley on foot and astride your chestnut horse **Briar**: follow curving dirt roads across timber bridges over the winding Ember River, gallop through golden wheatfields below **Bramblecrest Windmill**, visit **Lantern Point Harbour & Lighthouse** on the southwestern coast, wander **Whispering Pines** as twilight falls, explore the **Standing Stones of Eld**, **Silverveil Falls**, **Cragwatch Ruins**, and **Mirror Lake**, and climb the highland switchbacks to **Skycrest Summit Shrine**.
+Cross a continuous 4800×3600 hand-authored valley on foot and astride your chestnut horse **Briar**: follow textured dirt roads across lantern-lit timber bridges over the sparkling Ember River, gallop past waving golden wheatfields and farm carts below **Bramblecrest Windmill**, visit **Lantern Point Harbour & Lighthouse** on the southwestern coast, wander **Whispering Pines** as dusk fireflies emerge, explore the **Standing Stones of Eld**, **Silverveil Falls**, **Cragwatch Ruins**, and **Mirror Lake**, and climb the highland switchbacks to **Skycrest Summit Shrine**.
+
+## Highlights
+
+- **Layered Painted Valley:** Multi-octave meadow patches, wildflower clusters, cobblestone village square, pebbled shorelines with animated foam, flowing river ribbons & water sparkles, and swaying poppy-edged wheatfields.
+- **Handcrafted Settlements & Flora:** Shingled cottages with shaded roofs, ridge beams, shuttered flower-box windows, varied warm hearthlight, curling chimney smoke, tended vegetable/flower gardens, crates, barrels, carts, fences, berry & flowering bushes, and varied oaks, pines, autumn maples, and orchard blossom trees.
+- **Dynamic Day/Night & Atmosphere:** Full dawn-to-night lighting cycle with warm dusk grading, subtle cinematic vignette, daytime pollen/petals, twilight fireflies, drifting cloud shadows, and glowing lanterns, bridge lamps, braziers, and campfires.
+- **Traveler Campfires:** Rest at crackling roadside campfires (`E`) to restore full stamina and steady Briar during long rides.
 
 ## How to Play
 
@@ -23,7 +30,7 @@ Cross a continuous 4800×3600 hand-authored valley on foot and astride your ches
 | --- | --- |
 | `WASD` / `Arrow Keys` | Move on foot or ride Briar |
 | `Shift` | Sprint / Gallop (uses shared stamina bar) |
-| `E` | Interact with quest objects, talk to villagers, or mount/dismount Briar |
+| `E` | Interact with quest objects, talk to villagers, rest at campfires, or mount/dismount Briar |
 | `Mouse Move` | Aim your swinging brass lantern |
 | `Left Click` | Set a custom waypoint pin in the world or on the full parchment map |
 | `M` or `Tab` | Open / close the full Cartographer’s Parchment Map |
